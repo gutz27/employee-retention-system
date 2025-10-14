@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Prediction History | Employee Retention Prediction System</title>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+}
+        body {
+            font-family: Arial;
+            margin: 0;
+            padding: 0;
+            background: #f9f9f9;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+}
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 32px 24px;
+            border-radius: 8px;
+            box-shadow: 0 0 12px rgba(0,0,0,0.08);
+        }
+        h2 { margin-top: 0; margin-bottom: 24px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 28px;
+            font-size: 15px;
+        }
+        th, td {
+            border: 1px solid #eee;
+            padding: 10px 6px;
+            text-align: center;
+        }
+        th { background: #f2f2f2; }
+        .btn {
+            padding: 8px 16px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn:disabled {
+            background: #a5d6a7;
+            cursor: not-allowed;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 18px;
+            color: #4CAF50;
+            text-decoration: none;
+            font-size: 15px;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .leave-result { color: crimson; font-weight: bold; }
+        .stay-result { color: #388e3c; font-weight: bold; }
+        nav {
+            background: #4CAF50;
+            width: 100%;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0 30px;
+        }
+        nav div {
+            display: flex;
+            align-items: center;
+            height: 54px;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-right: 18px;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        .nav-brand {
+            font-size: 20px;
+            font-weight: bold;
+            margin-right: 30px;
+        }
+        .logout-btn {
+            background: #e74c3c;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .logout-btn:hover {
+            background: #c0392b;
+        }
+        .main-content {
+            flex: 1;
+        }
+        footer {
+            background: #f2f2f2;
+            color: #444;
+            text-align: center;
+            padding: 18px 0;
+            font-size: 15px;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div>
+            <a href="{{ url_for('dashboard') }}">
+                <img src="{{ url_for('static', filename='ERPS logo.png') }}" alt="Logo" style="height:38px; margin-left:0px; border-radius:4px;">
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="nav-brand">Employee Retention Prediction System</a>
+            <a href="{{ url_for('index') }}">Employees</a>
+            <a href="{{ url_for('predict') }}">Predict Retention</a>
+            <a href="{{ url_for('prediction_history') }}">Prediction History</a>
+            <span style="flex:1"></span>
+            <span style="color:#fff; margin-right:18px;">{{ current_user.full_name }}</span>
+            <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+        </div>
+    </nav>
+    <div class="main-content">
+        <div class="container">
+            <a href="{{ url_for('dashboard') }}" class="back-link">&larr; Back to Dashboard</a>
+            <h2>Prediction History</h2>
+            
+            {% if not group_selected %}
+                {% if prediction_groups %}
+                <table>
+                    <tr>
+                        <th>#</th>
+                        <th>Date</th>
+                        <th>Predicted By</th>
+                        <th># of Employees</th>
+                        <th>Actions</th>
+                    </tr>
+                    {% for group in prediction_groups %}
+                    <tr>
+                        <td>{{ group.id }}</td>
+                        <td>{{ group.run_at.strftime('%Y-%m-%d %H:%M') if group.run_at else '-' }}</td>
+                        <td>
+                            {% if group.run_by_name %}
+                                {{ group.run_by_name }}
+                            {% else %}
+                                User #{{ group.run_by if group.run_by else 'N/A' }}
+                            {% endif %}
+                        </td>
+                        <td>{{ group.num_predictions }}</td>
+                        <td>
+                            <a class="btn" href="{{ url_for('prediction_history', group_id=group.id) }}">View</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </table>
+                {% else %}
+                    <p>No predictions have been made yet.</p>
+                {% endif %}
+            {% else %}
+                <!-- Show predictions in the selected group -->
+                <a href="{{ url_for('prediction_history') }}" class="back-link">&larr; Back to Prediction Groups</a>
+                <h3>Predictions for Group #{{ selected_group.id }} ({{ selected_group.run_at.strftime('%Y-%m-%d %H:%M') if selected_group.run_at else '-' }})</h3>
+                <form method="post" action="{{ url_for('generate_reports') }}">
+                    <table>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Result</th>
+                            <th>Confidence</th>
+                            <th>Predicted At</th>
+                        </tr>
+                        {% for p in predictions %}
+                        <tr>
+                            <td>
+                                {% if p.employee_name %}
+                                    {{ p.employee_name }}
+                                {% else %}
+                                    Employee #{{ p.employee_id }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="{{ 'leave-result' if p.predicted_retention == 'Leave' else 'stay-result' }}">
+                                    {{ p.predicted_retention }}
+                            </span>
+                            </td>
+                            <td>
+                                {{ (p.prediction_score * 100)|round(1) }}%
+                            </td>
+                            <td>{{ p.predicted_at.strftime('%Y-%m-%d %H:%M') if p.predicted_at else '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                    <label for="remarks"><b>Remarks / Comments (optional):</b></label>
+                    <textarea name="remarks" id="remarks" placeholder="Add comments, recommendations, or summary..." style="width:100%;min-height:60px;margin-bottom:18px;"></textarea>
+                    {% for p in predictions %}
+                        <input type="hidden" name="selected_prediction[]" value="{{ p.id }}">
+                    {% endfor %}
+                    <button type="submit" class="btn">Generate PDF Report for Selected</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+    <footer>
+        Employee Retention Prediction System &copy; 2025<br>
+        Noodles Factory – Integrated Food Manufacturing Corporation, Lucena City
+    </footer>
+</body>
+</html>

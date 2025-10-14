@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard | Employee Retention Prediction System</title>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: Arial;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #f9f9f9;
+        }
+        nav {
+            background: #4CAF50;
+            width: 100%;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0 30px;
+        }
+        nav div {
+            display: flex;
+            align-items: center;
+            height: 54px;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-right: 18px;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        .nav-brand {
+            font-size: 20px;
+            font-weight: bold;
+            margin-right: 30px;
+        }
+        .logout-btn {
+            color: #fff;
+            text-decoration: none;
+            background: #e53935;
+            padding: 6px 16px;
+            border-radius: 4px;
+        }
+        .dash-container {
+            max-width: 500px;
+            min-width: 320px;
+            max-height: 400px;
+            background: #fff;
+            padding: 28px 28px;
+            border-radius: 8px;
+            box-shadow: 0 0 12px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+        h2 { margin-top: 0; }
+        .dash-btn {
+            display: block;
+            width: 100%;
+            margin: 18px 0;
+            padding: 14px 0;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 17px;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-decoration: none;
+        }
+        .dash-btn:hover {
+            background: #388e3c;
+        }
+        .welcome { margin-bottom: 24px; color: #333; }
+        .main-content {
+            flex: 1;
+        }
+        .dashboard-flex {
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+            margin-top: 80px;
+        }
+        .analytics-row {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .analytics-panel {
+            background: #fff;
+            padding: 32px 28px;
+            border-radius: 8px;
+            box-shadow: 0 0 12px rgba(0,0,0,0.08);
+            min-width: 300px;
+            max-width: 360px;
+        }
+        .analytics-panel h3 {
+            margin-top: 0;
+            margin-bottom: 18px;
+            color: #388e3c;
+        }
+        .analytics-panel ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .analytics-panel li {
+            margin-bottom: 12px;
+            color: #333;
+            font-size: 16px;
+        }
+        footer {
+            background: #f2f2f2;
+            color: #444;
+            text-align: center;
+            padding: 18px 0;
+            font-size: 15px;
+            margin-top: 40px;
+        }
+        .stats-row {
+            display: flex;
+            gap: 32px;
+            margin-bottom: 32px;
+            justify-content: center;
+
+        }
+        .stat-card {
+            background: #fff;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 0 12px rgba(0,0,0,0.08);
+            min-width: 220px;
+        }
+        .stat-title {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        .stat-value {
+            font-size: 22px;
+            font-weight: bold;
+            color: #333;
+        }
+        /* Performance legend modal only */
+        #perf-legend-modal.modal {
+            display: none;
+            position: fixed;
+            z-index: 999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background: rgba(0,0,0,0.3);
+        }
+
+        #perf-legend-modal .modal-content {
+            background: #fff;
+            min-width: 600px;
+            margin: 10% auto;
+            padding: 24px;
+            border-radius: 8px;
+            width: 860px;
+            box-shadow: 0 0 12px rgba(0,0,0,0.15);
+        }
+
+        .close {
+            float: right;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        /* small legend modal for other charts (centered popup, smaller) */
+        .small-modal {
+            display: none;
+            position: fixed;
+            z-index: 998;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background: rgba(0,0,0,0.25);
+        }
+
+        .small-modal .modal-content {
+            background: #fff;
+            max-width: 480px;
+            margin: 8% auto;
+            padding: 16px;
+            border-radius: 6px;
+            width: 80%;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div>
+            <a href="{{ url_for('dashboard') }}">
+                <img src="{{ url_for('static', filename='ERPS logo.png') }}" alt="Logo" style="height:38px; margin-left:0px; border-radius:4px;">
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="nav-brand">Employee Retention Prediction System</a>
+            <a href="{{ url_for('index') }}">Employees</a>
+            <a href="{{ url_for('predict') }}">Predict Retention</a>
+            <a href="{{ url_for('prediction_history') }}">Prediction History</a>
+            <span style="flex:1"></span>
+            <span style="color:#fff; margin-right:18px;">{{ current_user.full_name }}</span>
+            <a href="{{ url_for('activity_logs') }}">Activity Logs</a>
+            <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+        </div>
+    </nav>
+    <div class="main-content">
+        <div class="dashboard-flex" style="flex-direction: column; gap: 32px;">
+            <div class="analytics-row" style="display: flex; gap: 40px;">
+                <div class="dash-container">
+                    <h2>Welcome, {{ user.full_name or user.username }}!</h2>
+                    <div class="welcome">What would you like to do today?</div>
+                    <a class="dash-btn" href="{{ url_for('index') }}">Employee List</a>
+                    <a class="dash-btn" href="{{ url_for('predict') }}">Predict Retention</a>
+                    <a class="dash-btn" href="{{ url_for('prediction_history') }}">Prediction History</a>
+                </div>
+                <div class="analytics-panel">
+                    <h3>Gender Distribution</h3>
+                    <div id="plotlyAnalyticsChart" style="width:320px; height:240px;"></div>
+                </div>
+                <div class="analytics-panel">
+                    <h3>
+                        Education Level Distribution
+                        <button id="edu-legend-btn" style="background:none; border:none; cursor:pointer; color:#03a9f4; font-size:16px;" title="Show Legend">
+                            &#9432;
+                        </button>
+                    </h3>
+                    <div id="plotlyEducationChart" style="width:320px; height:240px;"></div>
+                </div>
+                <div class="analytics-panel">
+                    <h3>
+                        Monthly Income Distribution
+                        <button id="income-legend-btn" style="background:none; border:none; cursor:pointer; color:#03a9f4; font-size:16px;" title="Show Legend">
+                            &#9432;
+                        </button>
+                    </h3>
+                    <div id="plotlyIncomeChart" style="width:320px; height:240px;"></div>
+                </div>
+            </div>
+            <div class="analytics-row" style="display: flex; gap: 40px;">
+                <div class="analytics-panel">
+                    <h3>Years at Company Distribution</h3>
+                    <div id="plotlyTenureChart" style="width:320px; height:240px;"></div>
+                </div>
+                <div class="analytics-panel">
+                    <h3>
+                        Performance Rating
+                        <button id="perf-legend-btn" style="background:none; border:none; cursor:pointer; color:#03a9f4; font-size:16px;" title="Show Legend">
+                            &#9432;
+                        </button>
+                    </h3>
+                    <div id="plotlyPerformanceChart" style="width:320px; height:240px;"></div>
+                </div>
+                <div class="analytics-panel">
+                    <h3>
+                        Work-Life Balance
+                        <button id="wlb-legend-btn" style="background:none; border:none; cursor:pointer; color:#03a9f4; font-size:16px;" title="Show Legend">
+                            &#9432;
+                        </button>
+                    </h3>
+                    <div id="plotlyWLBChart" style="width:320px; height:240px;"></div>
+                </div>
+            </div>
+            <div class="stats-row" style="display:flex; gap:32px; margin-bottom:32px;">
+                <div class="stat-card">
+                    <div class="stat-title">Total Employees</div>
+                    <div class="stat-value">{{ analytics.total_employees }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer>
+        Employee Retention Prediction System &copy; 2025<br>
+        Noodles Factory – Integrated Food Manufacturing Corporation, Lucena City
+    </footer>
+
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script>
+var genderData = [{
+    x: ['Male', 'Female'],
+    y: [{{ analytics.male_count }}, {{ analytics.female_count }}],
+    type: 'bar',
+    marker: {color: ['#4CAF50', '#e53935']}
+}];
+
+var genderLayout = {
+    title: 'Gender Distribution',
+    yaxis: {title: 'Count'},
+    xaxis: {title: 'Gender'},
+    margin: {t: 40, l: 40, r: 20, b: 40},
+    showlegend: false
+};
+
+Plotly.newPlot('plotlyAnalyticsChart', genderData, genderLayout, {displayModeBar: false});
+
+// Education chart
+var eduLabels = ['BC', 'C', 'B', 'M', 'D'];
+var eduCounts = [
+    {{ analytics.edu_counts.get(1, 0) }},
+    {{ analytics.edu_counts.get(2, 0) }},
+    {{ analytics.edu_counts.get(3, 0) }},
+    {{ analytics.edu_counts.get(4, 0) }},
+    {{ analytics.edu_counts.get(5, 0) }}
+];
+
+var eduData = [{
+    x: eduLabels,
+    y: eduCounts,
+    type: 'bar',
+    marker: {color: '#2196f3'}
+}];
+
+var eduLayout = {
+    title: 'Education Level Distribution',
+    yaxis: {title: 'Count'},
+    xaxis: {title: 'Education'},
+    margin: {t: 40, l: 40, r: 20, b: 40},
+    showlegend: false
+};
+
+Plotly.newPlot('plotlyEducationChart', eduData, eduLayout, {displayModeBar: false});
+
+// Income chart (Low=0, High=1)
+var incomeLabels = ['Low', 'High'];
+var incomeCounts = [
+    {{ analytics.income_counts.get(0, 0) }},
+    {{ analytics.income_counts.get(1, 0) }}
+];
+
+var incomeData = [{
+    x: incomeLabels,
+    y: incomeCounts,
+    type: 'bar',
+    marker: {color: ['#ff9800', '#ff5722']}
+}];
+
+var incomeLayout = {
+    title: 'Monthly Income Distribution',
+    yaxis: {title: 'Count'},
+    xaxis: {title: 'Income Level'},
+    margin: {t: 40, l: 40, r: 20, b: 40},
+    showlegend: false
+};
+
+Plotly.newPlot('plotlyIncomeChart', incomeData, incomeLayout, {displayModeBar: false});
+
+// Tenure Distribution (Histogram)
+var years_at_company_Data = [{
+    x: {{ analytics.years_at_company_list|tojson }},
+    type: 'histogram',
+    marker: {color: '#8bc34a'}
+}];
+var years_at_company_Layout = {
+    title: 'Years at Company Distribution',
+    xaxis: {title: 'Years at Company'},
+    yaxis: {title: 'Number of Employees'},
+    margin: {t: 40, l: 40, r: 20, b: 40}
+};
+Plotly.newPlot('plotlyTenureChart', years_at_company_Data, years_at_company_Layout, {displayModeBar: false});
+
+// Performance Rating Distribution
+var perfLabels = ['Low', 'Good', 'Excellent', 'Outstanding'];
+var perfCounts = [
+    {{ analytics.performance_counts.get(1, 0) }},
+    {{ analytics.performance_counts.get(2, 0) }},
+    {{ analytics.performance_counts.get(3, 0) }},
+    {{ analytics.performance_counts.get(4, 0) }}
+];
+var perfData = [{
+    x: perfLabels,
+    y: perfCounts,
+    type: 'bar',
+    marker: {color: '#03a9f4'}
+}];
+var perfLayout = {
+    title: 'Performance Rating',
+    xaxis: {title: 'Rating'},
+    yaxis: {title: 'Count'},
+    margin: {t: 40, l: 40, r: 20, b: 40}
+};
+Plotly.newPlot('plotlyPerformanceChart', perfData, perfLayout, {displayModeBar: false});
+
+// Work-Life Balance Distribution
+var wlbLabels = ['Bad', 'Good', 'Better', 'Best'];
+var wlbCounts = [
+    {{ analytics.wlb_counts.get(1, 0) }},
+    {{ analytics.wlb_counts.get(2, 0) }},
+    {{ analytics.wlb_counts.get(3, 0) }},
+    {{ analytics.wlb_counts.get(4, 0) }}
+];
+var wlbData = [{
+    x: wlbLabels,
+    y: wlbCounts,
+    type: 'bar',
+    marker: {color: '#ffb300'}
+}];
+var wlbLayout = {
+    title: 'Work-Life Balance',
+    xaxis: {title: 'Work-Life Balance'},
+    yaxis: {title: 'Count'},
+    margin: {t: 40, l: 40, r: 20, b: 40}
+};
+Plotly.newPlot('plotlyWLBChart', wlbData, wlbLayout, {displayModeBar: false});
+
+// Show performance legend modal
+document.getElementById('perf-legend-btn').onclick = function() {
+    document.getElementById('perf-legend-modal').style.display = 'block';
+};
+// Show education legend modal
+document.getElementById('edu-legend-btn').onclick = function() {
+    document.getElementById('edu-legend-modal').style.display = 'block';
+};
+// Show income legend modal
+document.getElementById('income-legend-btn').onclick = function() {
+    document.getElementById('income-legend-modal').style.display = 'block';
+};
+// Show WLB legend modal
+document.getElementById('wlb-legend-btn').onclick = function() {
+    document.getElementById('wlb-legend-modal').style.display = 'block';
+};
+</script>
+
+<div id="perf-legend-modal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <span class="close" onclick="document.getElementById('perf-legend-modal').style.display='none'">&times;</span>
+        <h4>Performance Rating Criteria</h4>
+        <table style="width:100%; border-collapse:collapse; margin-top:8px;">
+            <thead>
+                <tr>
+                    <th style="text-align:left; padding:8px; border-bottom:1px solid #ddd; width:60px;">Rating</th>
+                    <th style="text-align:left; padding:8px; border-bottom:1px solid #ddd; width:180px;">Category</th>
+                    <th style="text-align:left; padding:8px; border-bottom:1px solid #ddd;">Description / Criteria</th>
+                    <th style="text-align:left; padding:8px; border-bottom:1px solid #ddd; width:220px;">Example Indicators</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="padding:8px; vertical-align:top; border-bottom:1px solid #f0f0f0;">1</td>
+                    <td style="padding:8px; vertical-align:top; border-bottom:1px solid #f0f0f0;">Low / Needs Improvement</td>
+                    <td style="padding:8px; vertical-align:top; border-bottom:1px solid #f0f0f0;">
+                        Employee consistently fails to meet performance expectations. Shows lack of initiative or poor productivity. Requires close supervision and retraining.
+                    </td>
+                    <td style="padding:8px; vertical-align:top; border-bottom:1px solid #f0f0f0;">
+                        <ul style="margin:0 0 0 18px; padding:0;">
+                            <li>Frequent errors</li>
+                            <li>Missed deadlines</li>
+                            <li>Poor attendance or punctuality</li>
+                            <li>Requires constant monitoring</li>
+                        </ul>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:8px; vertical-align:top; border-bottom:1px solid #f0f0f0;">2</td>
+                    <td style="padding:8px; vertical-align:top; border-bottom:1px solid #f0f0f0;">Average / Meets Some Expectations</td>
+                    <td style="padding:8px; vertical-align:top; border-bottom:1px solid #f0f0f0;">
+                        Employee meets minimum requirements but shows limited initiative or growth. Performance is acceptable but not consistent.
+                    </td>
+                    <td style="padding:8px; vertical-align:top; border-bottom:1px solid #f0f0f0;">
+                        <ul style="margin:0 0 0 18px; padding:0;">
+                            <li>Meets basic goals</li>
+                            <li>Occasionally needs guidance</li>
+                            <li>Inconsistent quality of work</li>
+                            <li>Limited contribution beyond assigned tasks</li>
+                        </ul>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:8px; vertical-align:top; border-bottom:1px solid #f0f0f0;">3</td>
+                    <td style="padding:8px; vertical-align:top; border-bottom:1px solid #f0f0f0;">Good / Meets Expectations</td>
+                    <td style="padding:8px; vertical-align:top; border-bottom:1px solid #f0f0f0;">
+                        Employee performs duties effectively and reliably. Demonstrates solid knowledge, consistent results, and contributes positively to the team.
+                    </td>
+                    <td style="padding:8px; vertical-align:top; border-bottom:1px solid #f0f0f0;">
+                        <ul style="margin:0 0 0 18px; padding:0;">
+                            <li>Meets most or all goals</li>
+                            <li>Works independently</li>
+                            <li>Reliable and dependable</li>
+                            <li>Positive teamwork and cooperation</li>
+                        </ul>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:8px; vertical-align:top;">4</td>
+                    <td style="padding:8px; vertical-align:top;">Outstanding / Exceeds Expectations</td>
+                    <td style="padding:8px; vertical-align:top;">
+                        Employee consistently exceeds performance standards. Demonstrates leadership, innovation, and strong initiative. Adds significant value to the organization.
+                    </td>
+                    <td style="padding:8px; vertical-align:top;">
+                        <ul style="margin:0 0 0 18px; padding:0;">
+                            <li>Consistently exceeds KPIs</li>
+                            <li>Demonstrates leadership and problem-solving</li>
+                            <li>Takes initiative in improving processes</li>
+                            <li>Recognized for high performance</li>
+                        </ul>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Education Legend Modal -->
+<div id="edu-legend-modal" class="small-modal" style="display:none;">
+    <div class="modal-content">
+        <span class="close" onclick="document.getElementById('edu-legend-modal').style.display='none'">&times;</span>
+        <h4>Education Level Legend</h4>
+        <table style="width:100%; border-collapse:collapse; margin-top:8px;">
+            <thead>
+                <tr>
+                    <th style="text-align:left; padding:8px; border-bottom:1px solid #ddd; width:60px;">Code</th>
+                    <th style="text-align:left; padding:8px; border-bottom:1px solid #ddd;">Label</th>
+                    <th style="text-align:left; padding:8px; border-bottom:1px solid #ddd;">Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style="padding:8px;">1</td><td style="padding:8px;">BC</td><td style="padding:8px;">Basic / Certificate level</td></tr>
+                <tr><td style="padding:8px;">2</td><td style="padding:8px;">C</td><td style="padding:8px;">College level / Diploma</td></tr>
+                <tr><td style="padding:8px;">3</td><td style="padding:8px;">B</td><td style="padding:8px;">Bachelor's degree</td></tr>
+                <tr><td style="padding:8px;">4</td><td style="padding:8px;">M</td><td style="padding:8px;">Master's degree</td></tr>
+                <tr><td style="padding:8px;">5</td><td style="padding:8px;">D</td><td style="padding:8px;">Doctorate / PhD</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Income Legend Modal -->
+<div id="income-legend-modal" class="small-modal" style="display:none;">
+    <div class="modal-content">
+        <span class="close" onclick="document.getElementById('income-legend-modal').style.display='none'">&times;</span>
+        <h4>Monthly Income Legend</h4>
+        <table style="width:100%; border-collapse:collapse; margin-top:8px;">
+            <thead>
+                <tr>
+                    <th style="text-align:left; padding:8px; border-bottom:1px solid #ddd; width:60px;">Key</th>
+                    <th style="text-align:left; padding:8px; border-bottom:1px solid #ddd;">Label</th>
+                    <th style="text-align:left; padding:8px; border-bottom:1px solid #ddd;">Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style="padding:8px;">0</td><td style="padding:8px;">Low</td><td style="padding:8px;">₱22,000 and below</td></tr>
+                <tr><td style="padding:8px;">1</td><td style="padding:8px;">High</td><td style="padding:8px;">Above ₱22,000</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Work-Life Balance Legend Modal -->
+<div id="wlb-legend-modal" class="small-modal" style="display:none;">
+    <div class="modal-content">
+        <span class="close" onclick="document.getElementById('wlb-legend-modal').style.display='none'">&times;</span>
+        <h4>Work-Life Balance Legend</h4>
+        <table style="width:100%; border-collapse:collapse; margin-top:8px;">
+            <thead>
+                <tr>
+                    <th style="text-align:left; padding:8px; border-bottom:1px solid #ddd; width:60px;">Code</th>
+                    <th style="text-align:left; padding:8px; border-bottom:1px solid #ddd;">Label</th>
+                    <th style="text-align:left; padding:8px; border-bottom:1px solid #ddd;">Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style="padding:8px;">1</td><td style="padding:8px;">Bad</td><td style="padding:8px;">Poor work-life balance</td></tr>
+                <tr><td style="padding:8px;">2</td><td style="padding:8px;">Good</td><td style="padding:8px;">Acceptable balance</td></tr>
+                <tr><td style="padding:8px;">3</td><td style="padding:8px;">Better</td><td style="padding:8px;">Above-average balance</td></tr>
+                <tr><td style="padding:8px;">4</td><td style="padding:8px;">Best</td><td style="padding:8px;">Excellent work-life balance</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+</body>
+</html>

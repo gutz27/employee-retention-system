@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Predict Retention | Employee Retention Prediction System</title>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-family: Arial;
+            background: #f9f9f9;
+        }
+        /* Table layout + per-row numbering (badge in first column only) */
+        table {
+            table-layout: fixed;            /* equal column widths */
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-bottom: 16px;
+            /* start at -1 so first row shows 0 after increment */
+            counter-reset: rowNumber -1;
+            min-width: 1400px;             /* allow horizontal scroll rather than squashing columns */
+        }
+
+        /* make every column take an equal share of the table width */
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px 6px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-sizing: border-box;
+            position: relative;
+            width: calc(100% / 21);        /* 21 columns in this table -> equal widths */
+        }
+
+        /* numbering: increment per data row, show only in first data cell (not header) */
+        /* don't reset again here (we already set start in the table) */
+        tbody tr { counter-increment: rowNumber; }
+        th:first-child, td:first-child { /* first column follows equal width but reserve inner space for badge */
+            padding-left: 30px;
+        }
+        td:first-child::before {
+            content: counter(rowNumber);
+            position: absolute;
+            top: 6px;
+            left: 8px;
+            font-size: 12px;
+            color: rgba(0,0,0,0.55);
+            background: rgba(255,255,255,0.9);
+            padding: 0 5px;
+            border-radius: 3px;
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        /* keep checkbox visually small and centered in its cell */
+        input[type="checkbox"] {
+            display: block;
+            margin: 0 auto;
+            transform: none;
+        }
+
+        /* make form controls fit nicely inside each equal column */
+        select, input[type="number"], input[type="text"] {
+            width: 90%;
+            box-sizing: border-box;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 12px rgba(0,0,0,0.08);
+        }
+        h2, h3 {
+            margin-top: 0;
+        }
+        .btn {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 4px;
+            margin-top: 12px;
+        }
+        .btn:hover {
+            background: #388e3c;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 6px;
+            text-align: center;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 18px;
+            color: #4CAF50;
+            text-decoration: none;
+            font-size: 15px;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .results-list {
+            margin-top: 22px;
+            background: #f7fff7;
+            border: 1px solid #c9e7c9;
+            border-radius: 6px;
+            padding: 18px 24px;
+        }
+        .results-list ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        .results-list li {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+        .results-list strong {
+            color: #388e3c;
+        }
+        nav {
+            background: #4CAF50;
+            width: 100%;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0 30px;
+        }
+        nav div {
+            display: flex;
+            align-items: center;
+            height: 54px;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-right: 18px;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        .nav-brand {
+            font-size: 20px;
+            font-weight: bold;
+            margin-right: 30px;
+        }
+        .logout-btn {
+            color: #fff;
+            text-decoration: none;
+            background: #e53935;
+            padding: 6px 16px;
+            border-radius: 4px;
+        }
+        .logout-btn:hover {
+            background: #b71c1c;
+        }
+        .logout-temp-btn {
+            padding: 8px 18px;
+            background: #e53935;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            cursor: pointer;
+            margin-bottom: 22px;
+            text-decoration: none;
+            float: right;
+        }
+        .logout-temp-btn:hover {
+            background: #b71c1c;
+        }
+        .clearfix { clear: both; }
+
+        /* FOOTER STYLES */
+        footer {
+            background: #f2f2f2;
+            color: #444;
+            text-align: center;
+            padding: 18px 0;
+            font-size: 15px;
+            margin-top: 40px;
+        }
+        .main-content {
+            flex: 1;
+        }
+        
+    </style>
+    <script>
+function toggleAll(source) {
+    const checkboxes = document.querySelectorAll('input[name="selected_employees"]');
+    for (const cb of checkboxes) {
+        cb.checked = source.checked;
+    }
+}
+
+// set title attributes on table cells so full text is readable on hover (mirrors index.html)
+document.addEventListener("DOMContentLoaded", function () {
+    const cells = document.querySelectorAll('.container table td, .container table th');
+    cells.forEach(td => {
+        // skip checkboxes and select controls
+        if (td.querySelector('input[type="checkbox"]') || td.querySelector('select')) return;
+        const text = td.textContent && td.textContent.trim();
+        if (text) td.title = text;
+    });
+
+    // ensure select controls fill their cell nicely
+    const selects = document.querySelectorAll('.container select');
+    selects.forEach(s => s.style.width = "100%");
+});
+    </script>
+</head>
+<body>
+    <nav>
+        <div>
+            <a href="{{ url_for('dashboard') }}">
+                <img src="{{ url_for('static', filename='ERPS logo.png') }}" alt="Logo" style="height:38px; margin-left:0px; border-radius:4px;">
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="nav-brand">Employee Retention Prediction System</a>
+            <a href="{{ url_for('index') }}">Employees</a>
+            <a href="{{ url_for('predict') }}">Predict Retention</a>
+            <a href="{{ url_for('prediction_history') }}">Prediction History</a>
+            <span style="flex:1"></span>
+            <span style="color:#fff; margin-right:18px;">{{ current_user.full_name }}</span>
+            <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+        </div>
+    </nav>
+    <div class="clearfix"></div>
+
+    <div class="container">
+        <a href="{{ url_for('index') }}" class="back-link">&larr; Back to Employee List</a>
+        <h2>Predict Retention</h2>
+        <form method="post">
+            <table>
+                <tr>
+                    <th>Select</th>
+                    <th>Employee ID</th>
+                    <th>Employee Name</th>
+                    <th>Age</th>
+                    <th>Gender</th>
+                    <th>Education</th>
+                    <th>Experience</th>
+                    <th>Performance</th>
+                    <th>Total Working Years</th>
+                    <th>WLB</th>
+                    <th>Promotion</th>
+                    <th>Overtime</th>
+                    <th>Job Satisfaction</th>
+                    <th>Env Satisfaction</th>
+                    <th>Job Involvement</th>
+                    <th>Relationship Satisfaction</th>
+                    <th>Marital Status</th>
+                    <th>Monthly Income</th>
+                    <th>Distance</th>
+                    <th>Num Companies</th>
+                    <th>Over 18</th>
+                </tr>
+                {% for emp in employees %}
+                <tr>
+                    <td>
+                        <input type="checkbox" name="selected_employees" value="{{ emp.id }}">
+                    </td>
+                    <td>{{ emp.employee_id }}</td>
+                    <td>{{ emp.employee_name }}</td>
+                    <td>{{ emp.age }}</td>
+                    <td>{{ emp.gender }}</td>
+                    <td>
+                        {% if emp.education == 1 or emp.education == "1" %}Below College
+                        {% elif emp.education == 2 or emp.education == "2" %}College
+                        {% elif emp.education == 3 or emp.education == "3" %}Bachelor
+                        {% elif emp.education == 4 or emp.education == "4" %}Master
+                        {% elif emp.education == 5 or emp.education == "5" %}Doctor
+                        {% else %}{{ emp.education }}{% endif %}
+                    </td>
+                    <td>{{ emp.experience }}</td>
+                    <td>
+                        {% if emp.performance == 1 or emp.performance == "1" %}Low
+                        {% elif emp.performance == 2 or emp.performance == "2" %}Good
+                        {% elif emp.performance == 3 or emp.performance == "3" %}Excellent
+                        {% elif emp.performance == 4 or emp.performance == "4" %}Outstanding
+                        {% else %}{{ emp.performance }}{% endif %}
+                    </td>
+                    <td>{{ emp.years_at_company }}</td>
+                    <td>
+                        {% if emp.wlb == 1 or emp.wlb == "1" %}Bad
+                        {% elif emp.wlb == 2 or emp.wlb == "2" %}Good
+                        {% elif emp.wlb == 3 or emp.wlb == "3" %}Better
+                        {% elif emp.wlb == 4 or emp.wlb == "4" %}Best
+                        {% else %}{{ emp.wlb }}{% endif %}
+                    </td>
+                    <td>{{ emp.promotion }}</td>
+                    <td>{{ emp.overtime }}</td>
+                    <td>
+                        {% if emp.job_satisfaction == 1 or emp.job_satisfaction == "1" %}Low
+                        {% elif emp.job_satisfaction == 2 or emp.job_satisfaction == "2" %}Medium
+                        {% elif emp.job_satisfaction == 3 or emp.job_satisfaction == "3" %}High
+                        {% elif emp.job_satisfaction == 4 or emp.job_satisfaction == "4" %}Very High
+                        {% else %}{{ emp.job_satisfaction }}{% endif %}
+                    </td>
+                    <td>
+                        {% if emp.env_satisfaction == 1 or emp.env_satisfaction == "1" %}Low
+                        {% elif emp.env_satisfaction == 2 or emp.env_satisfaction == "2" %}Medium
+                        {% elif emp.env_satisfaction == 3 or emp.env_satisfaction == "3" %}High
+                        {% elif emp.env_satisfaction == 4 or emp.env_satisfaction == "4" %}Very High
+                        {% else %}{{ emp.env_satisfaction }}{% endif %}
+                    </td>
+                    <td>
+                        {% if emp.job_involvement == 1 or emp.job_involvement == "1" %}Low
+                        {% elif emp.job_involvement == 2 or emp.job_involvement == "2" %}Medium
+                        {% elif emp.job_involvement == 3 or emp.job_involvement == "3" %}High
+                        {% elif emp.job_involvement == 4 or emp.job_involvement == "4" %}Very High
+                        {% else %}{{ emp.job_involvement }}{% endif %}
+                    </td>
+                    <td>
+                        {% if emp.relationship_satisfaction == 1 or emp.relationship_satisfaction == "1" %}Low
+                        {% elif emp.relationship_satisfaction == 2 or emp.relationship_satisfaction == "2" %}Medium
+                        {% elif emp.relationship_satisfaction == 3 or emp.relationship_satisfaction == "3" %}High
+                        {% elif emp.relationship_satisfaction == 4 or emp.relationship_satisfaction == "4" %}Very High
+                        {% else %}{{ emp.relationship_satisfaction }}{% endif %}
+                    </td>
+                    <td>{{ emp.marital_status }}</td>
+                    <td>{{ emp.monthly_income }}</td>
+                    <td>{{ emp.distance }}</td>
+                    <td>{{ emp.num_companies }}</td>
+                    <td>{{ emp.over18 }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+            <label>
+                <input type="checkbox" id="check-all" onclick="toggleAll(this)">
+                Check All
+            </label>
+            <button type="submit" class="btn">Predict Retention</button>
+        </form>
+
+        <form method="get" style="margin-bottom: 18px; display: flex; gap: 16px; align-items: center;">
+            <label>
+                Gender:
+                <select name="gender">
+                    <option value="">All</option>
+                    <option value="Male" {% if request.args.get('gender') == 'Male' %}selected{% endif %}>Male</option>
+                    <option value="Female" {% if request.args.get('gender') == 'Female' %}selected{% endif %}>Female</option>
+                </select>
+            </label>
+            <label>
+                Sort by:
+                <select name="sort">
+                    <option value="employee_name" {% if request.args.get('sort') == 'employee_name' %}selected{% endif %}>Name</option>
+                    <option value="age" {% if request.args.get('sort') == 'age' %}selected{% endif %}>Age</option>
+                    <option value="years_at_company" {% if request.args.get('sort') == 'years_at_company' %}selected{% endif %}>Total Working Years</option>
+                </select>
+            </label>
+            <button type="submit" class="btn" style="padding: 6px 18px;">Apply</button>
+        </form>
+
+        <div style="display: flex; gap: 32px; align-items: flex-start;">
+            <div class="results-list" style="flex: 1;">
+                <h3>Prediction Results</h3>
+                <ul>
+                    {% for pred in predictions %}
+                    <li>
+                        <strong>{{ pred.employee_name }}</strong>
+                        <span style="color: #888;">[{{ pred.employee_id }}]</span>:
+                        <span
+                          {% if pred.result == 'Leave' %}
+                            style="color:crimson"
+                          {% else %}
+                            style="color:#388e3c"
+                          {% endif %}
+                        >
+                          {{ pred.result }}
+                        </span>
+                        &mdash; Confidence: <b>{{ pred.confidence }}%</b>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="legend-panel" style="background:#fff; border:1px solid #c9e7c9; border-radius:8px; padding:24px; min-width:320px; max-width:340px;">
+                <h3>Legend & Criteria</h3>
+                <ul style="font-size:15px; margin-bottom:18px;">
+                    <li><b>Stay:</b> Employee is likely to remain with the company.</li>
+                    <li><b>Leave:</b> Employee is at risk of leaving the company.</li>
+                </ul>
+                <div style="font-size:15px; color:#444;">
+                    <b>Confidence %:</b> Indicates how certain the prediction is.<br>
+                    <ul style="margin-top:8px;">
+                        <li><b>80% and above:</b> Very strong prediction</li>
+                        <li><b>60%–79%:</b> Moderate confidence</li>
+                        <li><b>Below 60%:</b> Consider other factors</li>
+                    </ul>
+                </div>
+                <div style="margin-top:18px; font-size:13px; color:#888;">
+                    <i>Note: Use these results as guidance for HR decisions. Consider reviewing employees with "Leave" predictions and high confidence.</i>
+                </div>
+            </div>
+        </div>
+
+        {% if prediction_group_id %}
+            <form action="{{ url_for('generate_reports') }}" method="get" style="margin-top:20px;">
+                <input type="hidden" name="group_id" value="{{ prediction_group_id }}">
+                <button type="submit" class="btn">Generate Report for This Prediction Group</button>
+            </form>
+        {% endif %}
+    </div>
+
+    <div class="main-content">
+        <!-- All your page content goes here -->
+    </div>
+
+    <footer>
+        Employee Retention Prediction System &copy; 2025<br>
+        Noodles Factory – Integrated Food Manufacturing Corporation, Lucena City
+    </footer>
+</body>
+</html>

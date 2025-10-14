@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Register | Employee Retention Prediction System</title>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .main-content {
+            flex: 1;
+        }
+        .register-box {
+            max-width: 400px; margin: 60px auto; padding: 30px;
+            background: white; box-shadow: 0 0 8px rgba(0,0,0,0.09);
+        }
+        input[type=text], input[type=password], input[type=email] {
+            width: 95%; padding: 8px; margin: 9px 0 8px 0;
+            border: 1px solid #ccc;
+        }
+        .btn { width: 99%; padding: 10px; background: #4CAF50; color: white; border: none; }
+        .msg { margin-bottom: 16px; color: #c00; }
+
+        /* NAVBAR STYLES */
+        nav {
+            background: #4CAF50;
+            width: 100vw;
+            min-width: 100vw;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0 30px;
+        }
+        nav div {
+            display: flex;
+            align-items: center;
+            height: 54px;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-right: 18px;
+        }
+
+        .nav-brand {
+            font-size: 20px;
+            font-weight: bold;
+            margin-right: 30px;
+        }
+
+        .clearfix { clear: both; }
+
+        footer {
+            background: #f2f2f2;
+            color: #444;
+            text-align: center;
+            padding: 18px 0;
+            font-size: 15px;
+            margin-top: 40px;
+            font-family: Arial, sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div>
+            <a href="{{ url_for('dashboard') }}">
+                <img src="{{ url_for('static', filename='ERPS logo.png') }}" alt="Logo" style="height:38px; margin-left:0px; border-radius:4px;">
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="nav-brand">Employee Retention Prediction System</a>
+
+            <span style="flex:1"></span>
+
+        </div>
+    </nav>
+    <div class="main-content">
+        <div class="register-box">
+            <h2>Create Account</h2>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="msg {{ category }}">{{ message }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+            <form method="post">
+                <label>Full Name</label>
+                <input type="text" name="full_name" required>
+                <label>Email</label>
+                <input type="email" name="email" required>
+                <label>Username</label>
+                <input type="text" name="username" required>
+                <label>Password</label>
+                <input type="password" name="password" required>
+                <button type="submit" class="btn">Register</button>
+            </form>
+            <p style="text-align:center;margin-top:10px;">
+                Already have an account? <a href="{{ url_for('login') }}">Login here</a>
+            </p>
+        </div>
+    </div>
+
+    <footer>
+        Employee Retention Prediction System &copy; 2025<br>
+        Noodles Factory – Integrated Food Manufacturing Corporation, Lucena City
+    </footer>
+</body>
+</html>

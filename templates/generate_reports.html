@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Generate PDF Report | Employee Retention Prediction System</title>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .main-content {
+            flex: 1;
+        }
+        body {
+            font-family: Arial;
+            margin: 0;
+            padding: 0;
+            background: #f9f9f9;
+        }
+        .container { max-width: 1440px; margin: 40px auto; background: #fff; padding: 32px 24px; border-radius: 8px; box-shadow: 0 0 12px rgba(0,0,0,0.08);}
+        h2 { margin-top: 0; margin-bottom: 24px; }
+        th, td { padding: 10px 6px; text-align: center; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 22px; }
+        th { background: #f2f2f2; }
+        .btn { padding: 12px 28px; background: #4CAF50; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; }
+        textarea { width: 100%; min-height: 60px; font-size: 15px; margin-bottom: 18px; }
+        .summary { margin-bottom: 12px; font-size: 15px; }
+        nav {
+            background-color: #343a40;
+            padding: 10px 20px;
+            color: white;
+        }
+        nav {
+            background: #4CAF50;
+            width: 100%;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0 30px;
+        }
+        nav div {
+            display: flex;
+            align-items: center;
+            height: 54px;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-right: 18px;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        .nav-brand {
+            font-size: 20px;
+            font-weight: bold;
+            margin-right: 30px;
+        }
+        nav .logout-btn {
+            background-color: #dc3545;
+            padding: 6px 12px;
+            border-radius: 4px;
+            color: white;
+            text-decoration: none;
+        }
+        footer {
+            background: #f2f2f2;
+            color: #444;
+            text-align: center;
+            padding: 18px 0;
+            font-size: 15px;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div>
+            <a href="{{ url_for('dashboard') }}">
+                <img src="{{ url_for('static', filename='ERPS logo.png') }}" alt="Logo" style="height:38px; margin-left:0px; border-radius:4px;">
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="nav-brand">Employee Retention Prediction System</a>
+            <a href="{{ url_for('index') }}">Employees</a>
+            <a href="{{ url_for('predict') }}">Predict Retention</a>
+            <a href="{{ url_for('prediction_history') }}">Prediction History</a>
+            <span style="flex:1"></span>
+            <span style="color:#fff; margin-right:18px;">{{ current_user.full_name }}</span>
+            <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+        </div>
+    </nav>
+    <div class="main-content">
+        <div class="container">
+            <h2>Generate PDF Report</h2>
+            <div class="summary">
+                <strong>Likely to Stay:</strong> {{ num_stay }} &nbsp;|&nbsp; 
+                <strong>At Risk (Likely to Leave):</strong> {{ num_leave }}
+            </div>
+            <form method="post">
+                <div style="display:flex; gap:24px; align-items:flex-start;">
+                    <!-- left: table (flexible) -->
+                    <div style="flex:1; min-width:0;">
+                        <table>
+                            <tr>
+                                <th>#</th>
+                                <th>Employee</th>
+                                <th>Result</th>
+                                <th>Confidence</th>
+                                <th>Date</th>
+                            </tr>
+                            {% for p in predictions %}
+                            <tr>
+                                <td>{{ p.id }}</td>
+                                <td>{{ p.employee_name or ("Employee #" + (p.employee_id|string)) }}</td>
+                                <td>
+                                    <span
+                                      {% if p.predicted_retention == 'Leave' %}
+                                        style="color:crimson"
+                                      {% else %}
+                                        style="color:#388e3c"
+                                      {% endif %}
+                                    >
+                                      {{ p.predicted_retention }}
+                                    </span>
+                                </td>
+                                <td>{{ (p.prediction_score * 100)|round(1) }}%</td>
+                                <td>{{ p.predicted_at.strftime('%Y-%m-%d %H:%M') if p.predicted_at else "-" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </table>
+                    </div>
+
+                    <!-- right: legend / criteria (fixed width) -->
+                    <div style="background:#fff; border:1px solid #c9e7c9; border-radius:8px; padding:18px; min-width:320px; max-width:340px;">
+                        <h3 style="margin-top:0;">Legend & Criteria</h3>
+                        <ul style="font-size:15px; margin-bottom:12px;">
+                            <li><b>Stay:</b> Employee is likely to remain with the company.</li>
+                            <li><b>Leave:</b> Employee is at risk of leaving the company.</li>
+                        </ul>
+                        <div style="font-size:15px; color:#444;">
+                            <b>Confidence %:</b> Indicates how certain the prediction is.<br>
+                            <ul style="margin-top:8px;">
+                                <li><b>80% and above:</b> Very strong prediction</li>
+                                <li><b>60%–79%:</b> Moderate confidence</li>
+                                <li><b>Below 60%:</b> Consider other factors</li>
+                            </ul>
+                        </div>
+                        <div style="margin-top:12px; font-size:13px; color:#666;">
+                            <i>Use these results as guidance for HR decisions. Review "Leave" predictions with high confidence.</i>
+                        </div>
+                    </div>
+                </div>
+
+                <label for="remarks"><b>Remarks / Comments (optional):</b></label>
+                <textarea name="remarks" id="remarks" placeholder="Add comments, recommendations, or summary..."></textarea>
+                {% for pid in selected_ids %}
+                    <input type="hidden" name="selected_prediction[]" value="{{ pid }}">
+                {% endfor %}
+                <button type="submit" class="btn">Download PDF Report</button>
+            </form>
+        </div>
+    </div>
+    <footer>
+        Employee Retention Prediction System &copy; 2025<br>
+        Noodles Factory – Integrated Food Manufacturing Corporation, Lucena City
+    </footer>
+</body>
+</html>

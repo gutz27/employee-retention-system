@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Activity Logs | Employee Retention System</title>
+    <style>
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
+        th { background: #f2f2f2; }
+    </style>
+</head>
+<body>
+    <nav>
+        <!-- ...your nav bar here... -->
+    </nav>
+    <div class="main-content">
+        <h2>Activity Logs</h2>
+
+        <!-- Date range form for PDF export -->
+        <form method="post" action="{{ url_for('activity_logs_report') }}" style="margin-bottom:16px; display:flex; gap:12px; align-items:center;">
+            <label for="start_date">From:</label>
+            <input type="date" id="start_date" name="start_date" required>
+            <label for="end_date">To:</label>
+            <input type="date" id="end_date" name="end_date" required>
+            <button type="submit" class="btn" style="background:#4CAF50; color:#fff; padding:6px 12px;">Generate PDF</button>
+        </form>
+
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Time</th>
+            </tr>
+            {% for log in logs %}
+            <tr>
+                <td>{{ log.id }}</td>
+                <td>{{ log.full_name or 'Unknown' }}</td>
+                <td>{{ log.action }}</td>
+                <td>{{ log.log_time }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    <footer>
+        Employee Retention System &copy; 2025<br>
+        Noodles Factory – Integrated Food Manufacturing Corporation, Lucena City
+    </footer>
+
+    <script>
+    // optional: default date range to last 7 days
+    (function(){
+        const end = new Date();
+        const start = new Date();
+        start.setDate(end.getDate() - 7);
+        document.getElementById('end_date').value = end.toISOString().slice(0,10);
+        document.getElementById('start_date').value = start.toISOString().slice(0,10);
+    })();
+    </script>
+</body>
+</html>

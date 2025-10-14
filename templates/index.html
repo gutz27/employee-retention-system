@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Employee List | Employee Retention Prediction System</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            padding: 0;
+            background: #f9f9f9;
+        }
+        nav {
+            background: #4CAF50;
+            width: 100%;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0 30px;
+        }
+        nav div {
+            display: flex;
+            align-items: center;
+            height: 54px;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-right: 18px;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        .nav-brand {
+            font-size: 20px;
+            font-weight: bold;
+            margin-right: 30px;
+        }
+        .logout-btn {
+            color: #fff;
+            text-decoration: none;
+            background: #e53935;
+            padding: 6px 16px;
+            border-radius: 4px;
+        }
+        .container {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 20px;
+            padding: 30px;
+        }
+        .form-container {
+            max-width: 300px;
+            width: 100%;
+            background: white;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .list-container {
+            max-width: 1500px;
+            width: 100%;
+            background: #ffffff;
+            padding: 20px 10px 10px 10px;
+            border-left: 3px solid #4CAF50;
+            box-shadow: 0 0 10px rgba(0,0,0,0.05);
+            font-size: 14px;
+            overflow-x: auto;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            margin: 8px -10px;
+        }
+        select {
+            width: 104%;
+            padding: 8px;
+            margin: 8px -10px;
+        }
+        .btn {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px;
+            cursor: pointer;
+            width: 100%;
+            margin: 8px 0px;
+        }
+        h2, h3 {
+            margin-top: 0;
+        }
+        /* make columns even and avoid overflow */
+        table {
+            table-layout: fixed; /* important: enforces column widths */
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            margin: 18px 0px;
+            min-width: 1200px; /* keeps layout stable on wide tables, adjust as needed */
+            /* start at -1 so first row (after increment) shows 0 */
+            counter-reset: rowNumber -1;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px 6px; /* normal padding for all cells */
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis; /* show "..." if text is too long */
+            box-sizing: border-box;
+            position: relative; /* for the pseudo-element positioning */
+        }
+
+        /* increment counter per data row and display it in the first-column only (not the header) */
+        /* do NOT reset the counter in tbody — table-level start (-1) makes first row 0 */
+        tbody tr { counter-increment: rowNumber; }
+
+        /* no extra left padding — checkbox stays centered and regular size */
+        th:first-child, td:first-child { /* keep width but don't add padding-left */ width: 40px; }
+
+        /* show the small row index only in the first data-cell (not the header) */
+        td:first-child::before {
+            content: counter(rowNumber);
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            font-size: 10px;
+            color: rgba(0,0,0,0.55);
+            background: rgba(255,255,255,0.9);
+            padding: 0 5px;
+            border-radius: 3px;
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        /* sensible per-column widths (adjust px values as desired) */
+        th:first-child, td:first-child { width: 60px; }   /* checkbox */
+        th:nth-child(2), td:nth-child(2) { width: 110px; } /* Name */
+        th:nth-child(3), td:nth-child(3) { width: 40px; }  /* Age */
+        th:nth-child(4), td:nth-child(4) { width: 80px; }  /* Gender */
+        th:nth-child(5), td:nth-child(5) { width: 70px; }  /* Education */
+        th:nth-child(6), td:nth-child(6) { width: 70px; }  /* Experience */
+        th:nth-child(7), td:nth-child(7) { width: 70px; }  /* Performance */
+        th:nth-child(8), td:nth-child(8) { width: 70px; } /* Total Working Years */
+        th:nth-child(9), td:nth-child(9) { width: 70px; }  /* WLB */
+        th:nth-child(10), td:nth-child(10) { width: 70px; }/* Promotion */
+        th:nth-child(11), td:nth-child(11) { width: 80px; }/* Overtime */
+        th:nth-child(16), td:nth-child(16) { width: 100px; }/* Marital Status */
+        th:nth-child(17), td:nth-child(17) { width: 90px; } /* Monthly Income */
+        th:nth-child(18), td:nth-child(18) { width: 80px; } /* Distance */
+        th:nth-child(19), td:nth-child(19) { width: 90px; } /* Num Companies */
+        th:nth-child(20), td:nth-child(20) { width: 70px; } /* Over 18 */
+
+        /* ensure selects and inputs fit inside cells */
+        select, input[type="number"], input[type="text"] {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* on small screens allow horizontal scroll */
+        @media (max-width: 1100px) {
+            table { min-width: 1000px; } /* keep a reasonable min-width and allow scroll via .list-container */
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgb(0,0,0);
+            background-color: rgba(0,0,0,0.4);
+            padding-top: 60px;
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 10% auto;
+            padding: 24px;
+            border: 1px solid #888;
+            width: 340px;
+            max-width: 500px;
+            border-radius: 8px;
+            box-shadow: 0 0 12px rgba(0,0,0,0.15);
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+    </style>
+    <style>
+        /* make rows thinner for the employee list table only */
+        .list-container table {
+            font-size: 12px; /* slightly smaller text */
+        }
+        .list-container table th,
+        .list-container table td {
+            padding: 6px 6px;        /* reduce vertical padding */
+            line-height: 1.05;       /* tight line height */
+            height: 30px;            /* enforce compact row height */
+            vertical-align: middle;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        /* preserve space for the row-number badge in first column */
+        .list-container table td:first-child {
+            padding-left: 28px;
+        }
+        /* make form controls and checkboxes compact inside cells */
+        .list-container table select,
+        .list-container table input[type="number"],
+        .list-container table input[type="text"] {
+            padding: 4px;
+            height: 22px;
+            box-sizing: border-box;
+            font-size: 12px;
+        }
+        .list-container table input[type="checkbox"] {
+            margin: 0 auto;
+            width: 16px;
+            height: 16px;
+        }
+        /* keep responsive behavior */
+        @media (max-width: 800px) {
+            .list-container table th,
+            .list-container table td { padding: 5px 6px; height: 28px; font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav>
+        <div>
+            <a href="{{ url_for('dashboard') }}">
+            <img src="{{ url_for('static', filename='ERPS logo.png') }}" alt="Logo" style="height:38px; margin-left:0px; border-radius:4px;">
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="nav-brand">Employee Retention Prediction System</a>
+            <a href="{{ url_for('index') }}">Employees</a>
+            <a href="{{ url_for('predict') }}">Predict Retention</a>
+            <a href="{{ url_for('prediction_history') }}">Prediction History</a>
+            <span style="flex:1"></span>
+            <span style="color:#fff; margin-right:18px;">{{ current_user.full_name }}</span>
+            <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+        </div>
+    </nav>
+
+    <div class="clearfix"></div>
+    <div class="container">
+        <!-- forms -->
+        <div class="form-container">
+            <h2>Add Employee</h2>
+            <form method="post">
+                <label>Employee Name</label>
+                <input type="text" name="employee_name" required>
+
+                <label>Age</label>
+                <input type="number" name="age" required>
+
+                <label>Gender</label>
+                <select name="gender" required>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                </select>
+
+                <label>Education</label>
+                <select name="education" required>
+                    <option value="1">Below College</option>
+                    <option value="2">College</option>
+                    <option value="3">Bachelor</option>
+                    <option value="4">Master</option>
+                    <option value="5">Doctor</option>
+                </select>
+
+                <label>Total Working Years (Experience)</label>
+                <input type="number" name="experience" required>
+
+                <label>Performance Rating</label>
+                <select name="performance" required>
+                    <option value="1">Low</option>
+                    <option value="2">Good</option>
+                    <option value="3">Excellent</option>
+                    <option value="4">Outstanding</option>
+                </select>
+
+                <label>Years at Company</label>
+                <input type="number" name="years_at_company" required>
+
+                <label>Work-Life Balance</label>
+                <select name="wlb" required>
+                    <option value="1">Bad</option>
+                    <option value="2">Good</option>
+                    <option value="3">Better</option>
+                    <option value="4">Best</option>
+                </select>
+
+                <label>Years Since Last Promotion</label>
+                <input type="number" name="promotion" required>
+
+                <label>OverTime</label>
+                <select name="overtime" required>
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                </select>
+
+                <label>Job Satisfaction</label>
+                <select name="job_satisfaction" required>
+                    <option value="1">Low</option>
+                    <option value="2">Medium</option>
+                    <option value="3">High</option>
+                    <option value="4">Very High</option>
+                </select>
+
+                <label>Environment Satisfaction</label>
+                <select name="env_satisfaction" required>
+                    <option value="1">Low</option>
+                    <option value="2">Medium</option>
+                    <option value="3">High</option>
+                    <option value="4">Very High</option>
+                </select>
+
+                <label>Job Involvement</label>
+                <select name="job_involvement" required>
+                    <option value="1">Low</option>
+                    <option value="2">Medium</option>
+                    <option value="3">High</option>
+                    <option value="4">Very High</option>
+                </select>
+
+                <label>Relationship Satisfaction</label>
+    <select name="relationship_satisfaction" required>
+        <option value="1">Low</option>
+        <option value="2">Medium</option>
+        <option value="3">High</option>
+        <option value="4">Very High</option>
+    </select>
+
+    <label>Marital Status</label>
+    <select name="marital_status" required>
+        <option value="Single">Single</option>
+        <option value="Married">Married</option>
+        <option value="Divorced">Divorced</option>
+    </select>
+
+    <label>Monthly Income</label>
+    <select name="monthly_income" required>
+        <option value="Low">Low</option>
+        <option value="High">High</option>
+    </select>
+
+                <label>Distance From Home (km)</label>
+                <input type="number" name="distance" required>
+
+                <label>Number of Companies Worked</label>
+                <input type="number" name="num_companies" required>
+
+                <label>Over 18?</label>
+    <select name="over18" required>
+        <option value="Y">Yes</option>
+        <option value="N">No</option>
+    </select>
+
+                <button type="submit" class="btn">Add Employee</button>
+            </form>
+
+            <form method="post" action="{{ url_for('bulk_upload') }}" enctype="multipart/form-data" style="margin-top:24px;">
+    <label for="csv_file"><b>Bulk Upload Employees (CSV/Excel):</b></label>
+    <input type="file" name="csv_file" id="csv_file" accept=".csv,.xlsx" required>
+    <button type="submit" class="btn" style="width:auto; margin-top:8px;">Upload File</button>
+</form>
+<!--<form method="post" action="{{ url_for('import_google_form') }}" style="display:inline;">
+    <button type="submit" class="btn" style="background:#4285F4; color:white; margin-bottom:12px;">
+        Import from Google Form
+    </button>
+</form> -->
+        </div>
+
+        <!-- list of employees -->
+        <div class="list-container">
+            <h2>Employees</h2>
+            <form method="post" action="{{ url_for('delete_employees') }}" id="delete-form">
+    <div style="gap: 12px; align-items: center; margin-bottom: 16px;">
+        <a href="{{ url_for('predict') }}" class="btn" style="text-decoration: none;">Go to Predict Retention</a>
+        <button type="submit" class="btn" id="delete-btn" style="width:auto; background:#e53935;" disabled>Delete Selected</button>
+    </div>
+            {% if employees %}
+                <table>
+        <tr>
+            <th><input type="checkbox" id="select-all" onclick="toggleSelectAll(this)"></th>
+            <th>Name</th>
+            <th>Age</th>
+            <th>Gender</th>
+            <th>Education</th>
+            <th>Experience</th>
+            <th>Performance</th>
+            <th>Total Working Years</th>
+            <th>WLB</th>
+            <th>Promotion</th>
+            <th>Overtime</th>
+            <th>Job Satisfaction</th>
+            <th>Env Satisfaction</th>
+            <th>Job Involvement</th>
+            <th>Relationship Satisfaction</th>
+            <th>Marital Status</th>
+            <th>Monthly Income</th>
+            <th>Distance (km)</th>
+            <th>Num Companies</th>
+            <th>Over 18</th>
+        </tr>
+        {% for emp in employees %}
+        <tr>
+            <td><input type="checkbox" name="selected_employees" value="{{ emp.id }}"></td>
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="employee_name" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.employee_name }}</td>
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="age" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.age }}</td>
+
+            <!-- gender dropdown -->
+            <td>
+                <select onchange="updateCell('{{ emp.id }}', 'gender', this.value)">
+                    <option value="Male" {% if emp.gender == 'Male' %}selected{% endif %}>Male</option>
+                    <option value="Female" {% if emp.gender == 'Female' %}selected{% endif %}>Female</option>
+                </select>
+            </td>
+
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="education" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.education }}</td>
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="experience" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.experience }}</td>
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="performance" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.performance }}</td>
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="years_at_company" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.years_at_company }}</td>
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="wlb" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.wlb }}</td>
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="promotion" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.promotion }}</td>
+
+            <!-- overtime dropdown -->
+            <td>
+                <select onchange="updateCell('{{ emp.id }}', 'overtime', this.value)">
+                    <option value="Yes" {% if emp.overtime and emp.overtime|lower in ['yes','y'] %}selected{% endif %}>Yes</option>
+                    <option value="No" {% if emp.overtime and emp.overtime|lower in ['no','n'] %}selected{% endif %}>No</option>
+                </select>
+            </td>
+
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="job_satisfaction" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.job_satisfaction }}</td>
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="env_satisfaction" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.env_satisfaction }}</td>
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="job_involvement" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.job_involvement }}</td>
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="relationship_satisfaction" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.relationship_satisfaction }}</td>
+
+            <!-- marital status dropdown -->
+            <td>
+                <select onchange="updateCell('{{ emp.id }}', 'marital_status', this.value)">
+                    <option value="Single" {% if emp.marital_status == 'Single' %}selected{% endif %}>Single</option>
+                    <option value="Married" {% if emp.marital_status == 'Married' %}selected{% endif %}>Married</option>
+                    <option value="Divorced" {% if emp.marital_status == 'Divorced' %}selected{% endif %}>Divorced</option>
+                </select>
+            </td>
+
+            <td>
+                <select onchange="updateCell('{{ emp.id }}', 'monthly_income', this.value)">
+                    <option value="Low" {% if emp.monthly_income == 'Low' %}selected{% endif %}>Low</option>
+                    <option value="High" {% if emp.monthly_income == 'High' %}selected{% endif %}>High</option>
+                </select>
+            </td>
+
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="distance" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.distance }}</td>
+            <td contenteditable="true" data-row="{{ emp.id }}" data-key="num_companies" onblur="updateCell(this.dataset.row, this.dataset.key, this.innerText)">{{ emp.num_companies }}</td>
+
+            <!-- over18 dropdown (stored as 'Y'/'N') -->
+            <td>
+                <select onchange="updateCell('{{ emp.id }}', 'over18', this.value)">
+                    <option value="Y" {% if emp.over18 == 'Y' or emp.over18|lower == 'yes' %}selected{% endif %}>Yes</option>
+                    <option value="N" {% if emp.over18 == 'N' or emp.over18|lower == 'no' %}selected{% endif %}>No</option>
+                </select>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+            {% else %}
+                <p>No employees added yet.</p>
+            {% endif %}
+        </div>
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      {% if category == 'new_employees' %}
+        <div id="new-employees-modal" class="modal" style="display:block;">
+          <div class="modal-content">
+            <span class="close" onclick="document.getElementById('new-employees-modal').style.display='none'">&times;</span>
+            <h3>New Employees Added</h3>
+            <p>{{ message }}</p>
+          </div>
+        </div>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+    <script>
+        function updateCell(row, field, value) {
+            fetch("/update", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ row: row, field: field, value: value })
+            }).then(res => res.json()).then(data => {
+                if (!data.success) {
+                    alert("Update failed");
+                }
+            });
+        }
+        function toggleSelectAll(source) {
+    const checkboxes = document.querySelectorAll('input[name="selected_employees"]');
+    for (const cb of checkboxes) {
+        cb.checked = source.checked;
+    }
+}
+function updateDeleteButton() {
+    const checkboxes = document.querySelectorAll('input[name="selected_employees"]');
+    const deleteBtn = document.getElementById('delete-btn');
+    const anyChecked = Array.from(checkboxes).some(cb => cb.checked);
+    deleteBtn.disabled = !anyChecked;
+    deleteBtn.style.opacity = anyChecked ? "1" : "0.5";
+    deleteBtn.style.cursor = anyChecked ? "pointer" : "not-allowed";
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    const checkboxes = document.querySelectorAll('input[name="selected_employees"]');
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', updateDeleteButton);
+    });
+    document.getElementById('select-all').addEventListener('change', updateDeleteButton);
+    updateDeleteButton();
+});
+    </script>
+    <script>
+    // set title attributes on table cells so full text is readable on hover
+    document.addEventListener("DOMContentLoaded", function () {
+        const cells = document.querySelectorAll('.list-container table td, .list-container table th');
+        cells.forEach(td => {
+            // skip checkboxes and empty cells
+            if (td.querySelector('input[type="checkbox"]') || td.querySelector('select') ) return;
+            const text = td.textContent && td.textContent.trim();
+            if (text) td.title = text;
+        });
+
+        // keep select controls' inner option visible when selected
+        const selects = document.querySelectorAll('.list-container select');
+        selects.forEach(s => s.style.width = "100%");
+    });
+    </script>
+    <footer style="background:#f2f2f2; color:#444; text-align:center; padding:18px 0; font-size:15px; margin-top:40px;">
+        Employee Retention Prediction System &copy; 2025<br>
+        Noodles Factory – Integrated Food Manufacturing Corporation, Lucena City
+    </footer>
+</body>
+</html>
